@@ -8,14 +8,20 @@
 #include <math.h>
 #include <ctype.h>
 
-char *const USAGE = "Usage: arith [-MODE] x1 x2 x3 ... xn for integers xi. Type \"arith -h\" for more.\n";
-char *const HELP = "Usage: arith [-MODE] x1 x2 x3 ... xn for integers xi.\n"
-                    "Modes\n"
-                    "-s/(empty): sum\n"
-                    "-m: arithmetic mean\n"
-                    "-p: product\n";
+const char *const USAGE =
+    "usage: arith [-mode] INT ...\n"
+    "Type \"arith -h\" for more.\n";
 
-int isnumber(char *str) {
+const char *const HELP =
+    "usage: arith [-s | -m | -p] INT ...\n"
+    "       arith -h\n\n"
+    "Options:\n"
+    "-s     Sum (default if mode is not specified)\n"
+    "-m     Arithmetic mean\n"
+    "-p     Product\n"
+    "-h     Display this help message\n";
+
+int isnum(char *str) {
     int len = strlen(str);
     if (!len) return 0;
     if (!(*str == '-' || isdigit(*str))) return 0;
@@ -27,7 +33,7 @@ int isnumber(char *str) {
 
 char get_mode(int argc, char **argv) {
     char *mode = argv[1];
-    if (argc < 2 || isnumber(mode)) return 'S';
+    if (argc < 2 || isnum(mode)) return 'S';
     if (strlen(mode) != 2) return -1;
     return mode[1];
 }
@@ -111,14 +117,23 @@ long mul_args(int argc, char **argv, unsigned start) {
     return perform_op(argc, argv, start, mul, mul_overflows, 1);
 }
 
+void print_resl(long l) {
+    printf("= %ld\n", l);
+}
 
-void print_mean(long sum, long cnt) {
-    double mean = sum / (cnt - 2.);
+void print_resd(double d) {
     const double EPSILON = 1E-5;
-    double mean_intpart = (double) ((long) mean);
-    if (fabs(mean - mean_intpart) < EPSILON)
-        printf("= %ld\n", (long) mean);
-    else printf("= %.3f\n", mean);
+    double intpart = (double) ((long) d);
+
+    if (fabs(d - intpart) < EPSILON) {
+        print_resl((long) d);
+    } 
+    else printf("= %.4f\n", d);
+}
+
+
+void mean(long sum, long cnt) {
+    print_resd(sum / (cnt - 2.));
 }
 
 int main(int argc, char **argv) {
@@ -130,29 +145,31 @@ int main(int argc, char **argv) {
     char mode;
     switch(mode = get_mode(argc, argv)) {
         case 'm':
-            res = add_args(argc, argv, 2);
-            print_mean(res, argc);
-            break;
+            mean(add_args(argc, argv, 2), argc);
+            return 0;
 
-        // capital S: mode implicit
+        // S: implicit s mode 
         case 'S':
         case 's':
             res = mode == 'S' ? add_args(argc, argv, 1) :
                                 add_args(argc, argv, 2);
-            printf("= %ld\n", res);
             break;
+
         case 'p':
             res = mul_args(argc, argv, 2);
-            printf("= %ld\n", res);
             break;
+
         case 'h':
             printf("%s", HELP);
-            break;
+            return 0;
 
         default:
             printf("%s", USAGE);
             return 1;
     }
+
+    print_resl(res);
+
     return 0;
 }
 
