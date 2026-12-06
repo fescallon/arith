@@ -8,11 +8,11 @@
 #include <math.h>
 #include <ctype.h>
 
-const char *const USAGE =
-    "usage: arith [-mode] INT ...\n"
+static const char USAGE[] =
+    "usage: arith [-s | -m | -p] INT ...\n"
     "Type \"arith -h\" for more.\n";
 
-const char *const HELP =
+static const char HELP[] =
     "usage: arith [-s | -m | -p] INT ...\n"
     "       arith -h\n\n"
     "Options:\n"
@@ -21,7 +21,7 @@ const char *const HELP =
     "-p     Product\n"
     "-h     Display this help message\n";
 
-int isnum(char *str) {
+static int isnum(char *str) {
     int len = strlen(str);
     if (!len) return 0;
     if (!(*str == '-' || isdigit(*str))) return 0;
@@ -31,14 +31,14 @@ int isnum(char *str) {
     return 1;
 }
 
-char get_mode(int argc, char **argv) {
+static char get_mode(int argc, char **argv) {
     char *mode = argv[1];
     if (argc < 2 || isnum(mode)) return 'S';
     if (strlen(mode) != 2) return -1;
     return mode[1];
 }
 
-long long_of_arg(const char *arg) {
+static long long_of_arg(const char *arg) {
     char *endptr;
 
     errno = 0;
@@ -54,11 +54,11 @@ long long_of_arg(const char *arg) {
 }
 
 
-long perform_op(int argc, char **argv, unsigned start, void (*op)(long*, long), 
+static long perform_op(size_t argc, char **argv, unsigned start, void (*op)(long*, long), 
                 int (*of_detect)(long, long), long init) {
     if (start >= argc) return 0;
     long res = init;
-    for (int i = start; i < argc; ++i) {
+    for (unsigned i = start; i < argc; ++i) {
 
         long n = long_of_arg(argv[i]);
         if (errno) return 0;
@@ -80,31 +80,31 @@ long perform_op(int argc, char **argv, unsigned start, void (*op)(long*, long),
 }
 
 
-int sign(long x) {
+static int sign(long x) {
     return x < 0 ? -1 : 1;
 }
 
-void add(long *a, long b) {
+static void add(long *a, long b) {
      *a += b;
 }
 
-int sum_overflows(long res, long n) {
+static int sum_overflows(long res, long n) {
     if (sign(res) != sign(n)) return 0;
     if (res > 0 && n > LONG_MAX - res) return 1;
     if (res < 0 && n < LONG_MIN - res) return -1;
     return 0;
 }
 
-long add_args(int argc, char **argv, unsigned start) {
+static long add_args(size_t argc, char **argv, unsigned start) {
     return perform_op(argc, argv, start, add, sum_overflows, 0);
 }
 
-void mul(long *a, long b) {
+static void mul(long *a, long b) {
      *a *= b;
 }
 
 
-int mul_overflows(long res, long n) {
+static int mul_overflows(long res, long n) {
     int of_type = sign(res) == sign(n) ? 1 : -1;
     res = labs(res);
     n = labs(n);
@@ -113,50 +113,51 @@ int mul_overflows(long res, long n) {
 
 }
 
-long mul_args(int argc, char **argv, unsigned start) {
+static long mul_args(size_t argc, char **argv, unsigned start) {
     return perform_op(argc, argv, start, mul, mul_overflows, 1);
 }
 
-void print_resl(long l) {
+static void print_resl(long l) {
     printf("= %ld\n", l);
 }
 
-void print_resd(double d) {
+static void print_resd(double d) {
     const double EPSILON = 1E-5;
     double intpart = (double) ((long) d);
 
     if (fabs(d - intpart) < EPSILON) {
         print_resl((long) d);
     } 
-    else printf("= %.4f\n", d);
+    else printf("= %.4g\n", d);
 }
 
 
-void mean(long sum, long cnt) {
-    print_resd(sum / (cnt - 2.));
-}
+#define print_res(r) _Generic((r), long: print_resl, double: print_resd)(r)
 
 int main(int argc, char **argv) {
     if (argc < 2) {
-        printf("%s", USAGE);
+        fputs(USAGE, stderr);
         return 1;
     }
+
+    size_t count = (size_t)argc;
+
     long res = 0;
     char mode;
-    switch(mode = get_mode(argc, argv)) {
+    switch(mode = get_mode(count, argv)) {
         case 'm':
-            mean(add_args(argc, argv, 2), argc);
+            print_res((double)(add_args(count, argv, 2) / (argc - 2.)));
             return 0;
 
         // S: implicit s mode 
         case 'S':
         case 's':
-            res = mode == 'S' ? add_args(argc, argv, 1) :
-                                add_args(argc, argv, 2);
+            res = mode == 'S' ? add_args(count, argv, 1) :
+                                add_args(count, argv, 2);
             break;
 
         case 'p':
-            res = mul_args(argc, argv, 2);
+            res = mul_args(count, argv, 2);
             break;
 
         case 'h':
@@ -164,11 +165,11 @@ int main(int argc, char **argv) {
             return 0;
 
         default:
-            printf("%s", USAGE);
+            fputs(USAGE, stderr);
             return 1;
     }
 
-    print_resl(res);
+    print_res(res);
 
     return 0;
 }

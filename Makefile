@@ -1,10 +1,13 @@
-CC = gcc
-CFLAGS += -Werror -Wall -Wpedantic
+CC = clang
+CFLAGS += -Werror -Wall -Wpedantic -Wextra
 
 
 all: CFLAGS += -O2
 all: arith
 	rm -f $<.o
+
+debug: CFLAGS += -g -gdwarf-4
+debug: arith
 
 asan: CFLAGS += -g -fsanitize=address
 asan: arith.o
@@ -24,6 +27,6 @@ ubsan: arith.o
 clean: 
 	rm -f arith *.out *.o
 
-.PHONY: all clean
+.PHONY: all clean debug
 
 
