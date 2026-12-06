@@ -5,7 +5,7 @@
 
 #include "arithio.h"
 
-long perform_op(size_t argc, char **argv, unsigned start, void (*op)(long*, long), 
+static long perform_op(size_t argc, char **argv, unsigned start, void (*op)(long*, long), 
                 int (*of_detect)(long, long), long init) {
     if (start >= argc) return 0;
     long res = init;
@@ -30,15 +30,15 @@ long perform_op(size_t argc, char **argv, unsigned start, void (*op)(long*, long
 
 }
 
-int sign(long x) {
+static int sign(long x) {
     return x < 0 ? -1 : 1;
 }
 
-void add(long *a, long b) {
+static void add(long *a, long b) {
      *a += b;
 }
 
-int sum_overflows(long res, long n) {
+static int sum_overflows(long res, long n) {
     if (sign(res) != sign(n)) return 0;
     if (res > 0 && n > LONG_MAX - res) return 1;
     if (res < 0 && n < LONG_MIN - res) return -1;
@@ -49,12 +49,11 @@ long add_args(size_t argc, char **argv, unsigned start) {
     return perform_op(argc, argv, start, add, sum_overflows, 0);
 }
 
-void mul(long *a, long b) {
+static void mul(long *a, long b) {
      *a *= b;
 }
 
-
-int mul_overflows(long res, long n) {
+static int mul_overflows(long res, long n) {
     int of_type = sign(res) == sign(n) ? 1 : -1;
     res = labs(res);
     n = labs(n);

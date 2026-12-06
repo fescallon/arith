@@ -18,7 +18,7 @@ const char HELP[] =
     "-p     Product\n"
     "-h     Display this help message\n";
 
-int isnum(char *str) {
+static int isnum(char *str) {
     int len = strlen(str);
     if (!len) return 0;
     if (!(*str == '-' || isdigit(*str))) return 0;

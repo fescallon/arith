@@ -4,7 +4,6 @@
 #include "arithio.h"
 #include "longmath.h"
 
-
 int main(int argc, char **argv) {
     if (argc < 2) {
         fputs(USAGE, stderr);
