@@ -4,7 +4,7 @@
 
 `arith` is a simple CLI tool that takes an arbitrary number of arguments and
 repeatedly applies an arithmetic operation on them. This is useful when working
-with a many numbers you need to type in manually: with `arith`, you can type
+with many numbers you need to type in manually: with `arith`, you can type
 the values without having to constantly type the operator in between.
 
 ```sh
